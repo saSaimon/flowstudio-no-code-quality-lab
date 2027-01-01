@@ -1,0 +1,33 @@
+name: Core synthetic QA contracts
+on: [push, workflow_dispatch]
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python: ['3.14', '3.15']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python evaluate.py --output runs/ci
+      - run: python -c "import json; d=json.load(open('runs/ci/report.json')); assert d['summary']['unique_cases']==d['summary']['passed']==211"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: flowstudio-core-${{ matrix.python }}
+          path: runs/ci/
+  browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+      - run: pip install selenium==4.40.0
+      - run: python browser_smoke.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: flowstudio-browser
+          path: runs/browser/
